@@ -12,7 +12,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { Message } from "@anthropic-ai/sdk/resources";
 
 const client = new Anthropic();
-const model = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5-20250929";
+const model = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 
 // -----------------------------------------------------------------------------
 // Tool Definition
