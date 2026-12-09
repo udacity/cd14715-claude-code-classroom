@@ -105,7 +105,7 @@ Edit `.env` with your settings:
 # API credentials are already in your environment - don't add them here
 
 # Model Configuration (REQUIRED)
-ANTHROPIC_MODEL=claude-sonnet-4-5-20250929
+ANTHROPIC_MODEL=claude-sonnet-5-5
 
 # Project root (REQUIRED)
 PROJECT_ROOT=/voc/work/cd14715-claude-code-classroom/project/starter
@@ -123,7 +123,7 @@ LOG_LEVEL=info
 ANTHROPIC_API_KEY=sk-ant-your-key-here
 
 # Model Configuration (REQUIRED)
-ANTHROPIC_MODEL=claude-sonnet-4-5-20250929
+ANTHROPIC_MODEL=claude-sonnet-5-5
 
 # Project root (REQUIRED - update to your path)
 PROJECT_ROOT=/absolute/path/to/project/starter

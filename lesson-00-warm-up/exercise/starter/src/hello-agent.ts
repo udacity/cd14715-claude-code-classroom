@@ -9,7 +9,7 @@
 import "dotenv/config";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 
-const model = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5-20250929";
+const model = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 
 if (!model) {
   throw new Error(

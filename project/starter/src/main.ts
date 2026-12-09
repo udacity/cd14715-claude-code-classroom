@@ -30,8 +30,8 @@ async function main() {
 
   // TODO: Validate ANTHROPIC_MODEL environment variable
   // This is REQUIRED for both authentication methods
-  // - For AWS Bedrock: us.anthropic.claude-sonnet-4-5-20250929-v1:0
-  // - For Anthropic API: claude-sonnet-4-5-20250929
+  // - For AWS Bedrock: the Bedrock model ID of a supported model
+  // - For Anthropic API: claude-sonnet-5-5
   // Exit with error if not set
 
   console.log('start here', owner, repo, prStr)
