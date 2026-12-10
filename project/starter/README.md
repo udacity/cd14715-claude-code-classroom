@@ -48,12 +48,12 @@ Your tasks:
    - Environment validation
    - Report generation
 
-6. **Error Handler** (Recommended) (`src/utils/error-handler.ts`)
+6. **Error Handler** (`src/utils/error-handler.ts`)
    - Custom `ReviewError` class
    - Retry logic with exponential backoff
    - Timeout wrapper
 
-7. **Rate Limiter** (Optional) (`src/utils/rate-limiter.ts`)
+7. **Rate Limiter** (`src/utils/rate-limiter.ts`)
    - Token bucket algorithm with sliding window
    - Request and token tracking
    - Concurrent request management
@@ -178,9 +178,11 @@ Your implementation is complete when:
 - [ ] TypeScript compiles without errors: `npm run build`
 - [ ] All tests pass: `npm test`
 - [ ] Can review a real PR: `npm start owner repo pr-number`
-- [ ] Generates reports in at least one format (MD, HTML, JSON)
-- [ ] Rate limiting prevents API throttling (Optional)
-- [ ] Errors are handled gracefully (Recommended)
+- [ ] Generates JSON, Markdown, and HTML reports for each of the three assigned pull requests (nine reports total)
+- [ ] Handles API rate limits
+- [ ] Handles errors gracefully
+
+Before uploading, use the [submission checklist](SUBMISSION_CHECKLIST.md) to check what your reviewer will receive.
 
 ## Resources
 
