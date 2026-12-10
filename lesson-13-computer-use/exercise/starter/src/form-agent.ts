@@ -9,7 +9,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import type {
-  ComputerUseTool,
+  ComputerToolset,
   ComputerAction,
   FormData,
   FormAutomationResult,
@@ -21,25 +21,29 @@ import { executeAction, getActionLog, clearActionLog } from "./action-handlers.j
 // Configuration
 // -----------------------------------------------------------------------------
 
-const DISPLAY_WIDTH = parseInt(process.env.DISPLAY_WIDTH || "1024");
-const DISPLAY_HEIGHT = parseInt(process.env.DISPLAY_HEIGHT || "768");
+const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
+
+/** Exact text the API expects for actions skipped after an earlier failure. */
+const NOT_EXECUTED = "Not executed: an earlier computer action in this turn failed.";
+
+/** A tool_use block from the computer toolset carries a toolset_name. */
+type ToolsetToolUse = Anthropic.ToolUseBlock & { toolset_name?: string };
 
 // -----------------------------------------------------------------------------
 // Tool Creation
 // -----------------------------------------------------------------------------
 
 /**
- * Creates the computer use tool configuration.
+ * Creates the computer use toolset configuration.
  *
- * TODO: (1) Return a ComputerUseTool object with:
- * - type: "computer_20250124"
- * - name: "computer"
- * - display_width_px: DISPLAY_WIDTH
- * - display_height_px: DISPLAY_HEIGHT
+ * TODO: (1) Return a ComputerToolset object with:
+ * - type: "computer_toolset_20260801"
+ * - configs: turn off each member this exercise doesn't implement, e.g.
+ *   zoom: { enabled: false } (see DisabledMember in types.ts for the full list)
  */
-export function createComputerTool(): ComputerUseTool {
+export function createComputerTool(): ComputerToolset {
   // TODO: (1) Implement this function
-  // HINT: The tool type must be exactly "computer_20250124"
+  // HINT: The toolset takes no name and no display size
   throw new Error("TODO: Implement createComputerTool");
 }
 
@@ -88,7 +92,7 @@ SAFETY:
  * Runs the form automation agent.
  *
  * TODO: (2) Implement the agent loop that:
- * 1. Calls Claude with the computer use tool
+ * 1. Calls Claude with the computer toolset
  * 2. Processes tool_use blocks to execute actions
  * 3. Returns screenshots as image content
  * 4. Continues until end_turn or max iterations
@@ -132,20 +136,20 @@ export async function runFormAutomationAgent(
       break;
     }
 
-    // TODO: (2a) Call Claude with computer use enabled
-    // HINT: Use client.beta.messages.create with:
-    // - model: "claude-sonnet-4-5-20250929"
+    // TODO: (2a) Call Claude with the computer toolset
+    // HINT: Use client.messages.create (no beta header needed) with:
+    // - model: MODEL
     // - max_tokens: 4096
     // - system: systemPrompt
-    // - tools: tools (cast to Anthropic.Beta.BetaTool[])
+    // - tools: tools (cast with `as unknown as Anthropic.ToolUnion[]`)
     // - messages: messages
-    // - betas: ["computer-use-2025-01-24"]
     const response = null as any; // TODO: Replace with actual API call
 
     console.log(`Stop reason: ${response.stop_reason}`);
 
-    // Process response
+    // Process response. One turn can hold several actions (a batch).
     const toolResults: Anthropic.ToolResultBlockParam[] = [];
+    let batchFailed = false;
 
     for (const block of response.content) {
       if (block.type === "text") {
@@ -158,19 +162,35 @@ export async function runFormAutomationAgent(
         ) {
           formSubmitted = true;
         }
-      } else if (block.type === "tool_use" && block.name === "computer") {
-        const action = block.input as ComputerAction;
+      } else if (block.type === "tool_use" && (block as ToolsetToolUse).toolset_name === "computer") {
+        // The member name is the action; the input holds its parameters.
+        const action = { action: block.name, ...(block.input as object) } as ComputerAction;
         console.log(`Action: ${action.action}`);
+
+        // After a failed action, answer the rest of the batch without running them.
+        if (batchFailed) {
+          toolResults.push({
+            type: "tool_result",
+            tool_use_id: block.id,
+            toolset_name: "computer",
+            is_error: true,
+            content: NOT_EXECUTED,
+          } as Anthropic.ToolResultBlockParam);
+          continue;
+        }
 
         // Execute the action
         const result = await executeAction(action);
         actionsExecuted++;
+        if (!result.success) batchFailed = true;
 
         // TODO: (2b) Format the tool result
-        // HINT: If result.screenshot exists, return it as image content:
+        // HINT: Every result must include toolset_name: "computer".
+        // If result.screenshot exists, return it as image content:
         // {
         //   type: "tool_result",
         //   tool_use_id: block.id,
+        //   toolset_name: "computer",
         //   content: [{
         //     type: "image",
         //     source: { type: "base64", media_type: "image/png", data: result.screenshot }
@@ -180,9 +200,11 @@ export async function runFormAutomationAgent(
         // {
         //   type: "tool_result",
         //   tool_use_id: block.id,
+        //   toolset_name: "computer",
         //   content: result.output || result.error || "Action completed",
         //   is_error: !result.success
         // }
+        // Cast each object with `as Anthropic.ToolResultBlockParam`.
 
         // TODO: Implement tool result formatting and push to toolResults
       }

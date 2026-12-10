@@ -49,14 +49,15 @@ export async function handleScreenshot(): Promise<ActionResult> {
 }
 
 export async function handleClick(
-  x: number,
-  y: number,
+  coordinate: [number, number] | undefined,
   type: "left" | "right" | "double" = "left"
 ): Promise<ActionResult> {
-  console.log(`    -> ${type} click at (${x}, ${y})`);
+  // Without a coordinate, Claude clicks at the current cursor position.
+  const where = coordinate ? `(${coordinate[0]}, ${coordinate[1]})` : "the cursor";
+  console.log(`    -> ${type} click at ${where}`);
   return {
     success: true,
-    output: `${type} click at (${x}, ${y})`,
+    output: `${type} click at ${where}`,
   };
 }
 
@@ -86,12 +87,12 @@ export async function handleKey(key: string): Promise<ActionResult> {
 }
 
 export async function handleScroll(
-  x: number,
-  y: number,
-  direction: "up" | "down",
+  coordinate: [number, number] | undefined,
+  direction: "up" | "down" | "left" | "right",
   amount: number
 ): Promise<ActionResult> {
-  console.log(`    -> Scroll ${direction} by ${amount} at (${x}, ${y})`);
+  const where = coordinate ? `(${coordinate[0]}, ${coordinate[1]})` : "the cursor";
+  console.log(`    -> Scroll ${direction} by ${amount} at ${where}`);
   return {
     success: true,
     output: `Scrolled ${direction} by ${amount}`,
@@ -120,15 +121,15 @@ export async function executeAction(action: ComputerAction): Promise<ActionResul
       break;
 
     case "left_click":
-      result = await handleClick(action.coordinate[0], action.coordinate[1], "left");
+      result = await handleClick(action.coordinate, "left");
       break;
 
     case "right_click":
-      result = await handleClick(action.coordinate[0], action.coordinate[1], "right");
+      result = await handleClick(action.coordinate, "right");
       break;
 
     case "double_click":
-      result = await handleClick(action.coordinate[0], action.coordinate[1], "double");
+      result = await handleClick(action.coordinate, "double");
       break;
 
     case "mouse_move":
@@ -144,12 +145,7 @@ export async function executeAction(action: ComputerAction): Promise<ActionResul
       break;
 
     case "scroll":
-      result = await handleScroll(
-        action.coordinate[0],
-        action.coordinate[1],
-        action.scrollDirection,
-        action.scrollAmount
-      );
+      result = await handleScroll(action.coordinate, action.scroll_direction, action.scroll_amount);
       break;
 
     case "wait":

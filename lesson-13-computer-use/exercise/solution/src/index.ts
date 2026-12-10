@@ -47,7 +47,7 @@ async function main() {
 
   const computerTool = createComputerTool();
   console.log("Computer Use Tool:");
-  console.log(`  Display: ${computerTool.display_width_px}x${computerTool.display_height_px}`);
+  console.log(`  Type: ${computerTool.type}`);
   console.log();
 
   console.log("Form Data:");
@@ -139,14 +139,15 @@ function showDemoMode() {
 
   console.log(`
 1. TOOL CONFIGURATION
-   - Use "computer_20250124" tool type
-   - Specify display dimensions
-   - Include in betas: ["computer-use-2025-01-24"]
+   - Use the "computer_toolset_20260801" toolset (no beta header)
+   - No display size: Claude reads coordinates from your screenshots
+   - Turn off members you don't implement with configs
 
 2. AGENT LOOP PATTERN
    - Send task with screenshot request
-   - Process tool_use blocks for actions
+   - Each tool_use block's name is the action (left_click, type, ...)
    - Return screenshots as image content
+   - Add toolset_name: "computer" to every tool result
    - Continue until end_turn or limit reached
 
 3. ACTION TYPES

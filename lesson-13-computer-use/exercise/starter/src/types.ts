@@ -8,27 +8,44 @@
 // Computer Use Actions
 // -----------------------------------------------------------------------------
 
+/**
+ * One computer action. With the computer toolset, Claude calls each action as
+ * its own member tool: the tool_use block's `name` is the action and its
+ * `input` holds that action's parameters. We store both together here.
+ */
 export type ComputerAction =
   | { action: "screenshot" }
-  | { action: "left_click"; coordinate: [number, number] }
-  | { action: "right_click"; coordinate: [number, number] }
-  | { action: "double_click"; coordinate: [number, number] }
+  | { action: "left_click"; coordinate?: [number, number] }
+  | { action: "right_click"; coordinate?: [number, number] }
+  | { action: "double_click"; coordinate?: [number, number] }
   | { action: "mouse_move"; coordinate: [number, number] }
   | { action: "type"; text: string }
   | { action: "key"; text: string }
-  | { action: "scroll"; coordinate: [number, number]; scrollDirection: "up" | "down"; scrollAmount: number }
+  | { action: "scroll"; coordinate?: [number, number]; scroll_direction: "up" | "down" | "left" | "right"; scroll_amount: number }
   | { action: "wait"; duration: number };
 
 // -----------------------------------------------------------------------------
 // Tool Definitions
 // -----------------------------------------------------------------------------
 
-export interface ComputerUseTool {
-  type: "computer_20250124";
-  name: "computer";
-  display_width_px: number;
-  display_height_px: number;
-  display_number?: number;
+/** Member tools in the computer toolset that this exercise doesn't implement. */
+export type DisabledMember =
+  | "zoom"
+  | "middle_click"
+  | "triple_click"
+  | "left_click_drag"
+  | "left_mouse_down"
+  | "left_mouse_up"
+  | "cursor_position"
+  | "hold_key";
+
+/**
+ * The computer use toolset. It takes no name and no display size: Claude reads
+ * coordinates from the screenshots you return.
+ */
+export interface ComputerToolset {
+  type: "computer_toolset_20260801";
+  configs?: Partial<Record<DisabledMember, { enabled: boolean }>>;
 }
 
 // -----------------------------------------------------------------------------

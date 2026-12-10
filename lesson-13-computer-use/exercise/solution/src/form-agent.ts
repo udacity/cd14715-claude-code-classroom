@@ -7,7 +7,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import type {
-  ComputerUseTool,
+  ComputerToolset,
   ComputerAction,
   FormData,
   FormAutomationResult,
@@ -19,22 +19,35 @@ import { executeAction, getActionLog, clearActionLog } from "./action-handlers.j
 // Configuration
 // -----------------------------------------------------------------------------
 
-const DISPLAY_WIDTH = parseInt(process.env.DISPLAY_WIDTH || "1024");
-const DISPLAY_HEIGHT = parseInt(process.env.DISPLAY_HEIGHT || "768");
+const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
+
+/** Exact text the API expects for actions skipped after an earlier failure. */
+const NOT_EXECUTED = "Not executed: an earlier computer action in this turn failed.";
+
+/** A tool_use block from the computer toolset carries a toolset_name. */
+type ToolsetToolUse = Anthropic.ToolUseBlock & { toolset_name?: string };
 
 // -----------------------------------------------------------------------------
 // Tool Creation
 // -----------------------------------------------------------------------------
 
 /**
- * Creates the computer use tool configuration.
+ * Creates the computer use toolset configuration.
+ * Members this exercise's mock handlers don't implement are turned off.
  */
-export function createComputerTool(): ComputerUseTool {
+export function createComputerTool(): ComputerToolset {
   return {
-    type: "computer_20250124",
-    name: "computer",
-    display_width_px: DISPLAY_WIDTH,
-    display_height_px: DISPLAY_HEIGHT,
+    type: "computer_toolset_20260801",
+    configs: {
+      zoom: { enabled: false },
+      middle_click: { enabled: false },
+      triple_click: { enabled: false },
+      left_click_drag: { enabled: false },
+      left_mouse_down: { enabled: false },
+      left_mouse_up: { enabled: false },
+      cursor_position: { enabled: false },
+      hold_key: { enabled: false },
+    },
   };
 }
 
@@ -121,26 +134,24 @@ export async function runFormAutomationAgent(
       break;
     }
 
-    // Call Claude with computer use
-    const response = await client.beta.messages.create({
-      model: "claude-sonnet-4-5-20250929",
+    // Call Claude with the computer toolset. The toolset needs no beta header.
+    const response = await client.messages.create({
+      model: MODEL,
       max_tokens: 4096,
       system: systemPrompt,
-      tools: tools as Anthropic.Beta.BetaTool[],
+      tools: tools as unknown as Anthropic.ToolUnion[],
       messages,
-      betas: ["computer-use-2025-01-24"],
     });
 
     console.log(`Stop reason: ${response.stop_reason}`);
 
-    // Process response
+    // Process response. One turn can hold several actions (a batch).
     const toolResults: Anthropic.ToolResultBlockParam[] = [];
-    let hasText = false;
+    let batchFailed = false;
 
     for (const block of response.content) {
       if (block.type === "text") {
         console.log(`Claude: ${block.text.substring(0, 100)}...`);
-        hasText = true;
 
         // Check if form was submitted
         if (
@@ -149,19 +160,34 @@ export async function runFormAutomationAgent(
         ) {
           formSubmitted = true;
         }
-      } else if (block.type === "tool_use" && block.name === "computer") {
-        const action = block.input as ComputerAction;
+      } else if (block.type === "tool_use" && (block as ToolsetToolUse).toolset_name === "computer") {
+        // The member name is the action; the input holds its parameters.
+        const action = { action: block.name, ...(block.input as object) } as ComputerAction;
         console.log(`Action: ${action.action}`);
+
+        // After a failed action, answer the rest of the batch without running them.
+        if (batchFailed) {
+          toolResults.push({
+            type: "tool_result",
+            tool_use_id: block.id,
+            toolset_name: "computer",
+            is_error: true,
+            content: NOT_EXECUTED,
+          } as Anthropic.ToolResultBlockParam);
+          continue;
+        }
 
         // Execute the action
         const result = await executeAction(action);
         actionsExecuted++;
+        if (!result.success) batchFailed = true;
 
-        // Format tool result
+        // Format tool result. Every member result must carry toolset_name.
         if (result.screenshot) {
           toolResults.push({
             type: "tool_result",
             tool_use_id: block.id,
+            toolset_name: "computer",
             content: [
               {
                 type: "image",
@@ -172,14 +198,15 @@ export async function runFormAutomationAgent(
                 },
               },
             ],
-          });
+          } as Anthropic.ToolResultBlockParam);
         } else {
           toolResults.push({
             type: "tool_result",
             tool_use_id: block.id,
+            toolset_name: "computer",
             content: result.output || result.error || "Action completed",
             is_error: !result.success,
-          });
+          } as Anthropic.ToolResultBlockParam);
         }
       }
     }
