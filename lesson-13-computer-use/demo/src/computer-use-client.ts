@@ -9,32 +9,46 @@
  */
 
 import Anthropic from "@anthropic-ai/sdk";
-import type { ComputerUseTool, BashTool, TextEditorTool, ComputerAction, ActionResult } from "./types.js";
+import type { ComputerToolset, BashTool, TextEditorTool, ComputerAction, ActionResult } from "./types.js";
 import { executeAction, logAction, getActionLog } from "./action-handlers.js";
 
 // -----------------------------------------------------------------------------
 // Configuration
 // -----------------------------------------------------------------------------
 
+// The display size is used for screenshots only; the toolset itself takes no size.
 const DISPLAY_WIDTH = parseInt(process.env.DISPLAY_WIDTH || "1024");
 const DISPLAY_HEIGHT = parseInt(process.env.DISPLAY_HEIGHT || "768");
 const MAX_ITERATIONS = 20;
+const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
+
+/** Exact text the API expects for actions skipped after an earlier failure. */
+const NOT_EXECUTED = "Not executed: an earlier computer action in this turn failed.";
+
+/** A tool_use block from the computer toolset carries a toolset_name. */
+type ToolsetToolUse = Anthropic.ToolUseBlock & { toolset_name?: string };
 
 // -----------------------------------------------------------------------------
 // Tool Definitions for Computer Use
 // -----------------------------------------------------------------------------
 
 /**
- * Creates the computer use tool configuration.
- * The tool type "computer_20250124" enables pixel-based GUI interaction.
+ * Creates the computer use toolset configuration.
+ * The "computer_toolset_20260801" toolset enables pixel-based GUI interaction.
+ * Each action (screenshot, left_click, type, ...) is its own member tool.
+ * Members the mock handlers don't implement are turned off.
  */
-export function createComputerTool(): ComputerUseTool {
+export function createComputerTool(): ComputerToolset {
   return {
-    type: "computer_20250124",
-    name: "computer",
-    display_width_px: DISPLAY_WIDTH,
-    display_height_px: DISPLAY_HEIGHT,
-    display_number: 1, // Optional: X11 display number
+    type: "computer_toolset_20260801",
+    configs: {
+      zoom: { enabled: false },
+      triple_click: { enabled: false },
+      left_mouse_down: { enabled: false },
+      left_mouse_up: { enabled: false },
+      cursor_position: { enabled: false },
+      hold_key: { enabled: false },
+    },
   };
 }
 
@@ -113,20 +127,20 @@ export async function runComputerUseAgent(
   for (let iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
     console.log(`\n--- Iteration ${iteration + 1} ---`);
 
-    // Call Claude with computer use enabled
-    // Note: Computer use requires the beta header
-    const response = await client.beta.messages.create({
-      model: "claude-sonnet-4-5-20250929",
+    // Call Claude with computer use enabled.
+    // The computer toolset needs no beta header.
+    const response = await client.messages.create({
+      model: MODEL,
       max_tokens: 4096,
-      tools: tools as Anthropic.Beta.BetaTool[],
+      tools: tools as unknown as Anthropic.ToolUnion[],
       messages,
-      betas: ["computer-use-2025-01-24"],
     });
 
     console.log(`Stop reason: ${response.stop_reason}`);
 
-    // Process response content
+    // Process response content. One turn can hold several actions (a batch).
     const toolResults: Anthropic.MessageParam["content"] = [];
+    let batchFailed = false;
 
     for (const block of response.content) {
       if (block.type === "text") {
@@ -135,18 +149,33 @@ export async function runComputerUseAgent(
       } else if (block.type === "tool_use") {
         console.log(`\nTool call: ${block.name}`);
 
-        // Handle different tool types
-        if (block.name === "computer") {
-          const action = block.input as ComputerAction;
+        // Handle different tool types. Computer actions carry toolset_name.
+        if ((block as ToolsetToolUse).toolset_name === "computer") {
+          // After a failed action, answer the rest of the batch without running them.
+          if (batchFailed) {
+            toolResults.push({
+              type: "tool_result",
+              tool_use_id: block.id,
+              toolset_name: "computer",
+              is_error: true,
+              content: NOT_EXECUTED,
+            } as Anthropic.ToolResultBlockParam);
+            continue;
+          }
+
+          // The member name is the action; the input holds its parameters.
+          const action = { action: block.name, ...(block.input as object) } as ComputerAction;
           const result = await executeAction(action);
           actionCount++;
+          if (!result.success) batchFailed = true;
 
-          // Format tool result
+          // Format tool result. Every member result must carry toolset_name.
           if (result.screenshot) {
             // Return screenshot as image content
             toolResults.push({
               type: "tool_result",
               tool_use_id: block.id,
+              toolset_name: "computer",
               content: [
                 {
                   type: "image",
@@ -162,6 +191,7 @@ export async function runComputerUseAgent(
             toolResults.push({
               type: "tool_result",
               tool_use_id: block.id,
+              toolset_name: "computer",
               content: result.output || result.error || "Action completed",
               is_error: !result.success,
             } as Anthropic.ToolResultBlockParam);

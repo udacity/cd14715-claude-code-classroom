@@ -52,14 +52,15 @@ ANTHROPIC_BASE_URL=your-base-url-here
 
 ### TODO: (1) `createComputerTool()`
 
-Return a `ComputerUseTool` object with:
+Return a `ComputerToolset` object. The toolset takes no name and no display size. Turn off each member this exercise does not implement (the full list is `DisabledMember` in `types.ts`):
 
 ```typescript
 {
-  type: "computer_20250124",
-  name: "computer",
-  display_width_px: DISPLAY_WIDTH,
-  display_height_px: DISPLAY_HEIGHT,
+  type: "computer_toolset_20260801",
+  configs: {
+    zoom: { enabled: false },
+    // ...one entry per DisabledMember
+  },
 }
 ```
 
@@ -67,20 +68,23 @@ Return a `ComputerUseTool` object with:
 
 #### (2a) Make the API call
 
-Call `client.beta.messages.create` with:
+Call `client.messages.create` (no beta header) with:
 
 ```typescript
 {
-  model: "claude-sonnet-4-5-20250929",
+  model: MODEL,
   max_tokens: 4096,
   system: systemPrompt,
-  tools: tools as Anthropic.Beta.BetaTool[],
+  tools: tools as unknown as Anthropic.ToolUnion[],
   messages,
-  betas: ["computer-use-2025-01-24"],
 }
 ```
 
+Each action comes back as its own `tool_use` block. Its `name` is the action (`screenshot`, `left_click`, `type`, ...), it carries `toolset_name: "computer"`, and its `input` holds that action's parameters. The loop already turns each block into a `ComputerAction` for you.
+
 #### (2b) Format tool results
+
+Every result must include `toolset_name: "computer"`.
 
 For screenshots (when `result.screenshot` exists):
 
@@ -88,6 +92,7 @@ For screenshots (when `result.screenshot` exists):
 {
   type: "tool_result",
   tool_use_id: block.id,
+  toolset_name: "computer",
   content: [{
     type: "image",
     source: {
@@ -105,10 +110,13 @@ For other actions:
 {
   type: "tool_result",
   tool_use_id: block.id,
+  toolset_name: "computer",
   content: result.output || result.error || "Action completed",
   is_error: !result.success,
 }
 ```
+
+Cast each object with `as Anthropic.ToolResultBlockParam`.
 
 #### (2c) Append messages
 
@@ -127,8 +135,9 @@ npm start
 
 ## Success Criteria
 
-- `createComputerTool()` returns a valid tool with type `"computer_20250124"`
-- Agent loop calls the API with the `computer-use-2025-01-24` beta
+- `createComputerTool()` returns a valid toolset with type `"computer_toolset_20260801"`
+- Agent loop calls `client.messages.create` with no beta header
+- Every tool result carries `toolset_name: "computer"`
 - Screenshots are returned as base64 image content
 - Other action results are returned as text content
 - Both assistant response and tool results are appended to messages each iteration

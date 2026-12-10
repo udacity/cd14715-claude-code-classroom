@@ -53,18 +53,19 @@ export async function handleScreenshot(): Promise<ActionResult> {
 }
 
 export async function handleClick(
-  x: number,
-  y: number,
+  coordinate: [number, number] | undefined,
   clickType: "left" | "right" | "middle" | "double" = "left"
 ): Promise<ActionResult> {
-  console.log(`  -> ${clickType} click at (${x}, ${y})`);
+  // Without a coordinate, Claude clicks at the current cursor position.
+  const where = coordinate ? `(${coordinate[0]}, ${coordinate[1]})` : "the cursor";
+  console.log(`  -> ${clickType} click at ${where}`);
 
   // In production: use xdotool or similar
   // Example: `xdotool mousemove ${x} ${y} click 1`
 
   return {
     success: true,
-    output: `${clickType} click executed at (${x}, ${y})`,
+    output: `${clickType} click executed at ${where}`,
   };
 }
 
@@ -104,12 +105,12 @@ export async function handleKey(key: string): Promise<ActionResult> {
 }
 
 export async function handleScroll(
-  x: number,
-  y: number,
+  coordinate: [number, number] | undefined,
   direction: "up" | "down" | "left" | "right",
   amount: number
 ): Promise<ActionResult> {
-  console.log(`  -> Scrolling ${direction} by ${amount} at (${x}, ${y})`);
+  const where = coordinate ? `(${coordinate[0]}, ${coordinate[1]})` : "the cursor";
+  console.log(`  -> Scrolling ${direction} by ${amount} at ${where}`);
 
   // In production: xdotool doesn't support horizontal scroll easily
   // May need to use xte or similar
@@ -161,19 +162,19 @@ export async function executeAction(action: ComputerAction): Promise<ActionResul
       break;
 
     case "left_click":
-      result = await handleClick(action.coordinate[0], action.coordinate[1], "left");
+      result = await handleClick(action.coordinate, "left");
       break;
 
     case "right_click":
-      result = await handleClick(action.coordinate[0], action.coordinate[1], "right");
+      result = await handleClick(action.coordinate, "right");
       break;
 
     case "middle_click":
-      result = await handleClick(action.coordinate[0], action.coordinate[1], "middle");
+      result = await handleClick(action.coordinate, "middle");
       break;
 
     case "double_click":
-      result = await handleClick(action.coordinate[0], action.coordinate[1], "double");
+      result = await handleClick(action.coordinate, "double");
       break;
 
     case "mouse_move":
@@ -189,20 +190,15 @@ export async function executeAction(action: ComputerAction): Promise<ActionResul
       break;
 
     case "scroll":
-      result = await handleScroll(
-        action.coordinate[0],
-        action.coordinate[1],
-        action.scrollDirection,
-        action.scrollAmount
-      );
+      result = await handleScroll(action.coordinate, action.scroll_direction, action.scroll_amount);
       break;
 
     case "left_click_drag":
       result = await handleDrag(
-        action.startCoordinate[0],
-        action.startCoordinate[1],
-        action.endCoordinate[0],
-        action.endCoordinate[1]
+        action.start_coordinate[0],
+        action.start_coordinate[1],
+        action.coordinate[0],
+        action.coordinate[1]
       );
       break;
 

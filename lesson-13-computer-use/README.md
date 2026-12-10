@@ -61,26 +61,29 @@ Computer use MUST run in a sandboxed environment:
 ### Tool Configuration
 
 ```typescript
+// The computer toolset: no name, no display size, no beta header.
+// Turn off members you don't implement with configs.
 const computerTool = {
-  type: "computer_20250124",
-  name: "computer",
-  display_width_px: 1024,
-  display_height_px: 768,
+  type: "computer_toolset_20260801",
+  configs: { zoom: { enabled: false } },
 };
 
-// API call with beta header
-const response = await client.beta.messages.create({
-  model: "claude-sonnet-4-5-20250929",
+const response = await client.messages.create({
+  model: "claude-sonnet-5-5",
+  max_tokens: 4096,
   tools: [computerTool],
   messages,
-  betas: ["computer-use-2025-01-24"],
 });
+
+// Each action is its own member tool. A tool_use block looks like:
+// { type: "tool_use", id, name: "left_click", toolset_name: "computer", input: { coordinate: [500, 300] } }
+// Every result for it must echo toolset_name: "computer".
 ```
 
 ### Display Recommendations
 
-For optimal performance:
-- Maximum 1568 pixels on longest edge
+Claude reads coordinates from the screenshots you return. The API rejects a screenshot that is too large instead of shrinking it, so scale screenshots down before you send them, and scale Claude's coordinates back up:
+- Maximum 1568 pixels on longest edge (safe for every model)
 - Maximum 1,150,000 total pixels
 - Use coordinate scaling for high-res displays
 

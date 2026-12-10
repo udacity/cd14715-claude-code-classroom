@@ -7,29 +7,44 @@
 // Computer Use Actions
 // -----------------------------------------------------------------------------
 
+/**
+ * One computer action. With the computer toolset, Claude calls each action as
+ * its own member tool: the tool_use block's `name` is the action and its
+ * `input` holds that action's parameters. We store both together here.
+ */
 export type ComputerAction =
   | { action: "screenshot" }
-  | { action: "left_click"; coordinate: [number, number] }
-  | { action: "right_click"; coordinate: [number, number] }
-  | { action: "double_click"; coordinate: [number, number] }
-  | { action: "middle_click"; coordinate: [number, number] }
+  | { action: "left_click"; coordinate?: [number, number] }
+  | { action: "right_click"; coordinate?: [number, number] }
+  | { action: "double_click"; coordinate?: [number, number] }
+  | { action: "middle_click"; coordinate?: [number, number] }
   | { action: "mouse_move"; coordinate: [number, number] }
-  | { action: "left_click_drag"; startCoordinate: [number, number]; endCoordinate: [number, number] }
+  | { action: "left_click_drag"; start_coordinate: [number, number]; coordinate: [number, number] }
   | { action: "type"; text: string }
   | { action: "key"; text: string }
-  | { action: "scroll"; coordinate: [number, number]; scrollDirection: "up" | "down" | "left" | "right"; scrollAmount: number }
+  | { action: "scroll"; coordinate?: [number, number]; scroll_direction: "up" | "down" | "left" | "right"; scroll_amount: number }
   | { action: "wait"; duration: number };
 
 // -----------------------------------------------------------------------------
 // Tool Definitions
 // -----------------------------------------------------------------------------
 
-export interface ComputerUseTool {
-  type: "computer_20250124";
-  name: "computer";
-  display_width_px: number;
-  display_height_px: number;
-  display_number?: number;
+/** Member tools in the computer toolset that this demo doesn't implement. */
+export type DisabledMember =
+  | "zoom"
+  | "triple_click"
+  | "left_mouse_down"
+  | "left_mouse_up"
+  | "cursor_position"
+  | "hold_key";
+
+/**
+ * The computer use toolset. It takes no name and no display size: Claude reads
+ * coordinates from the screenshots you return.
+ */
+export interface ComputerToolset {
+  type: "computer_toolset_20260801";
+  configs?: Partial<Record<DisabledMember, { enabled: boolean }>>;
 }
 
 export interface BashTool {
@@ -42,7 +57,7 @@ export interface TextEditorTool {
   name: "str_replace_based_edit_tool";
 }
 
-export type ComputerUseTools = ComputerUseTool | BashTool | TextEditorTool;
+export type ComputerUseTools = ComputerToolset | BashTool | TextEditorTool;
 
 // -----------------------------------------------------------------------------
 // Action Result
@@ -67,13 +82,15 @@ export interface AgentMessage {
 export interface ToolUseBlock {
   type: "tool_use";
   id: string;
-  name: string;
-  input: ComputerAction;
+  name: string; // the member name, e.g. "left_click"
+  toolset_name?: "computer"; // set on computer toolset calls only
+  input: Record<string, unknown>; // that member's parameters, no "action" field
 }
 
 export interface ToolResultBlock {
   type: "tool_result";
   tool_use_id: string;
+  toolset_name?: "computer"; // required on results for computer toolset calls
   content: string | Array<{ type: "image"; source: { type: "base64"; media_type: string; data: string } }>;
   is_error?: boolean;
 }

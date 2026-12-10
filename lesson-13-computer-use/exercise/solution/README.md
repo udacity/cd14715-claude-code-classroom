@@ -49,4 +49,4 @@ npm start
 
 ## Key Takeaway
 
-The computer use agent loop sends tasks to Claude with the `computer-use-2025-01-24` beta, processes `tool_use` blocks to execute GUI actions, returns screenshots as base64 image content for visual feedback, and continues until `end_turn` or the action limit is reached.
+The computer use agent loop sends tasks to Claude with the `computer_toolset_20260801` toolset (no beta header), runs each `tool_use` block as a GUI action (the block's `name` is the action), answers every action with a result that carries `toolset_name: "computer"`, returns screenshots as base64 image content for visual feedback, and continues until `end_turn` or the action limit is reached.

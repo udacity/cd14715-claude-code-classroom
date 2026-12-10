@@ -14,7 +14,7 @@
  * 1. Open src/form-agent.ts
  * 2. Implement TODO: (1) createComputerTool()
  * 3. Implement TODO: (2) runFormAutomationAgent()
- *    - TODO: (2a) Make the API call with computer use
+ *    - TODO: (2a) Make the API call with the computer toolset
  *    - TODO: (2b) Format tool results (screenshots vs text)
  *    - TODO: (2c) Append messages to conversation
  */
@@ -56,7 +56,7 @@ async function main() {
   try {
     const computerTool = createComputerTool();
     console.log("Computer Use Tool:");
-    console.log(`  Display: ${computerTool.display_width_px}x${computerTool.display_height_px}`);
+    console.log(`  Type: ${computerTool.type}`);
   } catch (error) {
     console.log("Computer Use Tool: NOT IMPLEMENTED (TODO: 1)");
   }
@@ -158,26 +158,25 @@ function showDemoMode() {
 Open src/form-agent.ts and implement the following:
 
 TODO: (1) createComputerTool()
-   Return a ComputerUseTool object with:
-   - type: "computer_20250124"
-   - name: "computer"
-   - display_width_px and display_height_px
+   Return a ComputerToolset object with:
+   - type: "computer_toolset_20260801"
+   - configs that turn off the members you don't implement
 
 TODO: (2) runFormAutomationAgent()
    2a. Make API call with:
-       - client.beta.messages.create
-       - betas: ["computer-use-2025-01-24"]
+       - client.messages.create (no beta header)
 
    2b. Format tool results:
        - Screenshots -> image content
        - Other actions -> text content
+       - Every result includes toolset_name: "computer"
 
    2c. Append messages:
        - Assistant response
        - Tool results as user message
 
 HINTS:
-- The beta header is required for computer use
+- Each tool_use block's name is the action (left_click, type, ...)
 - Screenshots must be returned as base64 images
 - The agent loop continues until end_turn
 `);
