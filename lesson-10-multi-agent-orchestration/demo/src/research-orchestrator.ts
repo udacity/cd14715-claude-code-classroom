@@ -147,7 +147,9 @@ export async function conductResearch(topic: string): Promise<ResearchResult> {
   for await (const message of query({
     prompt: generateMessages(orchestratorPrompt),
     options: {
-      allowedTools: ["Task"],
+      // Task lets the orchestrator invoke subagents. A subagent's tools also need
+      // permission here: without "WebSearch", every researcher search is refused.
+      allowedTools: ["Task", "WebSearch"],
       agents: subagents,
       model: process.env.ANTHROPIC_MODEL,
       maxTurns: 10,
@@ -214,7 +216,9 @@ After all research completes, provide a combined summary of findings.`;
   for await (const message of query({
     prompt: generateMessages(parallelPrompt),
     options: {
-      allowedTools: ["Task"],
+      // Task lets the orchestrator invoke subagents. A subagent's tools also need
+      // permission here: without "WebSearch", every researcher search is refused.
+      allowedTools: ["Task", "WebSearch"],
       agents: subagents,
       model: process.env.ANTHROPIC_MODEL,
       maxTurns: 20,

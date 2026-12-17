@@ -16,6 +16,7 @@ import "dotenv/config";
 import { z } from "zod";
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { query, AgentDefinition } from "@anthropic-ai/claude-agent-sdk";
+import { mockCompanyData } from "./sample-prospects.js";
 
 // -----------------------------------------------------------------------------
 // Exported Types (provided - no changes needed)
@@ -128,6 +129,11 @@ export async function qualifyOpportunity(
   companyName: string,
   contactInfo: ContactInfo
 ): Promise<SalesBriefing> {
+  // The sample prospects are fictional companies, so web search finds little or
+  // nothing about them. Their CRM record (mock data in sample-prospects.ts) gives
+  // the agents the facts to qualify them; web search adds public context.
+  const crmRecord = mockCompanyData[companyName];
+
   const orchestratorPrompt = `You are a sales intelligence orchestrator coordinating specialized subagents.
 
 You have access to three subagents via the Task tool:
@@ -135,13 +141,20 @@ You have access to three subagents via the Task tool:
 - competitive-analyzer: Analyzes competitive position
 - qualification-scorer: Assesses BANT and calculates deal metrics
 
+Do not perform web search yourself, always delegate to the company-researcher subagent for that.
+
 PROSPECT: ${companyName}
 CONTACT: ${contactInfo.name}, ${contactInfo.title} (${contactInfo.email})
 
+CRM RECORD (our own data on this prospect; treat it as accurate):
+${crmRecord ? JSON.stringify(crmRecord, null, 2) : "None on file."}
+
 WORKFLOW:
-1. Use company-researcher to research the company
+1. Use company-researcher to research the company. Give it the CRM record: it adds recent public information from web search, and relies on the CRM record where a search finds nothing.
 2. Use competitive-analyzer to analyze their competitive position
 3. Use qualification-scorer to assess BANT and calculate deal probability
+
+Give each subagent the CRM record and the findings it needs from the earlier steps.
 
 After all agents complete, compile a comprehensive sales briefing with:
 - Company profile
@@ -156,7 +169,9 @@ Return the briefing as structured JSON.`;
   // TODO 3: Call the query function with:
   // - prompt: Use the async generator (generateMessages)
   // - options:
-  //   - allowedTools: ["Task"]
+  //   - allowedTools: ["Task", "WebSearch"]
+  //     (Task invokes subagents; a subagent's tools need permission here too,
+  //     or every company-researcher search is refused)
   //   - agents: subagents
   //   - model: "sonnet" (use string, not env var)
   //   - outputFormat: { type: "json_schema", schema: SalesBriefingJSONSchema }

@@ -15,6 +15,7 @@ import "dotenv/config";
 import { z } from "zod";
 import { zodToJsonSchema } from "zod-to-json-schema";
 import { query, AgentDefinition } from "@anthropic-ai/claude-agent-sdk";
+import { mockCompanyData } from "./sample-prospects.js";
 
 // -----------------------------------------------------------------------------
 // Exported Types
@@ -148,6 +149,11 @@ export async function qualifyOpportunity(
   companyName: string,
   contactInfo: ContactInfo
 ): Promise<SalesBriefing> {
+  // The sample prospects are fictional companies, so web search finds little or
+  // nothing about them. Their CRM record (mock data in sample-prospects.ts) gives
+  // the agents the facts to qualify them; web search adds public context.
+  const crmRecord = mockCompanyData[companyName];
+
   const orchestratorPrompt = `You are a sales intelligence orchestrator coordinating specialized subagents.
 
 You have access to three subagents via the Task tool:
@@ -160,10 +166,15 @@ Do not perform web search yourself, always delegate to the company-researcher su
 PROSPECT: ${companyName}
 CONTACT: ${contactInfo.name}, ${contactInfo.title} (${contactInfo.email})
 
+CRM RECORD (our own data on this prospect; treat it as accurate):
+${crmRecord ? JSON.stringify(crmRecord, null, 2) : "None on file."}
+
 WORKFLOW:
-1. Use company-researcher to research the company
+1. Use company-researcher to research the company. Give it the CRM record: it adds recent public information from web search, and relies on the CRM record where a search finds nothing.
 2. Use competitive-analyzer to analyze their competitive position
 3. Use qualification-scorer to assess BANT and calculate deal probability
+
+Give each subagent the CRM record and the findings it needs from the earlier steps.
 
 After all agents complete, compile a comprehensive sales briefing with:
 - Company profile
@@ -181,7 +192,9 @@ Return the briefing as structured JSON.`;
   for await (const message of query({
     prompt: generateMessages(orchestratorPrompt),
     options: {
-      allowedTools: ["Task"],
+      // Task lets the orchestrator invoke subagents. A subagent's tools also need
+      // permission here: without "WebSearch", every company-researcher search is refused.
+      allowedTools: ["Task", "WebSearch"],
       agents: subagents,
       model: "sonnet",
       outputFormat: {

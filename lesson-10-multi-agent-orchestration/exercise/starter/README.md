@@ -70,7 +70,7 @@ Each subagent in the `subagents` object needs a `description` and `prompt`. The 
 
 Wire up the `query()` call with:
 - `prompt`: Use the async generator with the orchestrator prompt
-- `allowedTools`: `["Task"]` so the orchestrator can invoke subagents
+- `allowedTools`: `["Task", "WebSearch"]`: `Task` so the orchestrator can invoke subagents, and `WebSearch` because a subagent's tools need permission here too
 - `agents`: Pass the subagents record
 - `outputFormat`: Use `json_schema` with `SalesBriefingJSONSchema`
 - `maxTurns`: 15
