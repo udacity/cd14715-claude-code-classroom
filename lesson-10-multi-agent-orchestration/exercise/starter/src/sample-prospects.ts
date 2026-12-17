@@ -38,7 +38,8 @@ export const sampleProspects: ProspectInfo[] = [
   },
 ];
 
-// Mock company data for consistent testing
+// Mock CRM data for consistent testing. The companies are fictional, so
+// sales-qualifier.ts passes each prospect's record to the agents.
 export const mockCompanyData: Record<string, object> = {
   "TechCorp Industries": {
     industry: "Enterprise Software",
@@ -51,6 +52,12 @@ export const mockCompanyData: Record<string, object> = {
       "New CTO hired from Google",
     ],
     decisionMakers: ["Sarah Chen (VP Engineering)", "Tom Wilson (CIO)", "CFO"],
+    painPoints: [
+      "Release pipeline can't keep up with engineering headcount growth",
+      "European launch needs EU data residency controls",
+    ],
+    budget: "Approved: $400K for developer tooling this fiscal year",
+    timeline: "Decision by the end of this quarter",
   },
   "GrowthStartup Inc": {
     industry: "SaaS / Developer Tools",
@@ -59,6 +66,9 @@ export const mockCompanyData: Record<string, object> = {
     techStack: ["Vercel", "Node.js", "MongoDB", "React"],
     recentNews: ["Raised $8M Seed round", "Launched v2.0 of platform"],
     decisionMakers: ["Mike Johnson (CTO)", "CEO/Founder"],
+    painPoints: ["Manual deployments slow their weekly releases"],
+    budget: "Small: seed stage, every new tool is cost-checked",
+    timeline: "Exploring options, no deadline set",
   },
   "LocalBiz Solutions": {
     industry: "Professional Services",
@@ -67,5 +77,11 @@ export const mockCompanyData: Record<string, object> = {
     techStack: ["Azure", "Salesforce", "Legacy .NET apps"],
     recentNews: ["Acquired smaller competitor", "Hiring for tech modernization"],
     decisionMakers: ["Lisa Park (IT Director)", "COO"],
+    painPoints: [
+      "Legacy .NET apps block the modernization program",
+      "A six-person IT team can't maintain the current stack",
+    ],
+    budget: "Approved: $150K modernization budget",
+    timeline: "Shortlisting vendors this quarter",
   },
 };

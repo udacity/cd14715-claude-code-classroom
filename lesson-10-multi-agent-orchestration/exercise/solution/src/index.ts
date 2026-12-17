@@ -7,14 +7,13 @@
 import "dotenv/config";
 import { qualifyOpportunity, SalesBriefing } from "./sales-qualifier.js";
 import { sampleProspects } from "./sample-prospects.js";
+import type { ProspectInfo } from "./sample-prospects.js";
 
 // -----------------------------------------------------------------------------
-// Test case: Qualify an enterprise prospect
+// Test cases: qualify each sample prospect
 // -----------------------------------------------------------------------------
 
-async function qualifyEnterpriseProspect() {
-  const prospect = sampleProspects[0]; // TechCorp Industries
-
+async function qualifyProspect(prospect: ProspectInfo) {
   console.log(`Qualifying: ${prospect.companyName}`);
   console.log(`Contact: ${prospect.name}, ${prospect.title}\n`);
   console.log("Orchestrator coordinating subagents...\n");
@@ -72,7 +71,11 @@ async function main() {
   console.log("  Orchestrator coordinates researcher, analyzer, scorer");
   console.log("=".repeat(60));
 
-  await qualifyEnterpriseProspect();
+  // Each prospect runs the full multi-agent workflow, one after another.
+  for (const prospect of sampleProspects) {
+    await qualifyProspect(prospect);
+    console.log();
+  }
 }
 
 main().catch(console.error);
