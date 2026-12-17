@@ -80,8 +80,11 @@ async function main() {
   console.log("  Orchestrator coordinates researcher, analyzer, summarizer");
   console.log("=".repeat(60));
 
-  await sequentialResearchDemo();
-  // await parallelResearchDemo();
+  if (process.argv.includes("--parallel")) {
+    await parallelResearchDemo();
+  } else {
+    await sequentialResearchDemo();
+  }
 }
 
 main().catch(console.error);
