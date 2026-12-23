@@ -1,5 +1,17 @@
 %% TODO: Design your multi-agent architecture
 %%
+
+flowchart TB
+	oracstattor_s1["oracstattor(Ticket specialist)"] --> billing_agent["billing agent"]
+	oracstattor_s1["oracstattor(Ticket specialist)"] --> knowdege_agent["knowdege agent"]
+	oracstattor_s1["oracstattor(Ticket specialist)"] --> technical_agent["Technical agent"]
+	billing_agent["billing agent"] --> Router_agent["Router agent"]
+	knowdege_agent["knowdege agent"] --> Router_agent["Router agent"]
+	technical_agent["Technical agent"] --> Router_agent["Router agent"]
+	Router_agent["Router agent"] --> auto_response["auto response"]
+	Router_agent["Router agent"] --> humant_team["humant team"]
+	Router_agent["Router agent"] --> esclation_agent["esclation agent"]
+    
 %% Your diagram should show:
 %% - An incoming ticket entry point
 %% - A Triage Agent that categorizes tickets and determines urgency, type, and customer tier
@@ -14,3 +26,5 @@
 
 graph TB
     %% Add your nodes and connections here
+
+    
